@@ -104,3 +104,4 @@ elif menu == "Probability & CI":
     st.success(f"95% sure hai real average age {mean-margin:.1f} se {mean+margin:.1f} ke beech hai")
 
 st.sidebar.info("Advanced Census Project | Python + ML + Statistics")
+
