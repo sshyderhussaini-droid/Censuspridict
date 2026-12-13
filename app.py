@@ -138,13 +138,16 @@ with tab5:
 
 with tab6:
     st.header("Viva Practice Quiz")
-    q=st.radio("Q1. Logistic model exponential se better kyun hai?",
-        ["Fast hai","Population limit pe rukti hai","Code chota hai"])
+    q = st.radio("Q1. Why is the Logistic Model better than the Exponential Model?",
+        ["It is faster", "Population reaches a limit and slows down", "The code is shorter"])
     if st.button("Check Answer"):
-        st.success("Correct! Resources limited hain, isliye growth slow hoti hai.") if "limit" in q else st.error("Wrong. Sahi jawab: Population limit pe rukti hai.")
-    st.write("**Teacher ke 5 pakke sawal:**")
-    st.write("1. CAGR kya hai? - 2001 se 2011 tak har saal average growth rate.")
-    st.write("2. Monte Carlo kya hai? - Ek hi sampling 1000 baar karke reliability check karna.")
-    st.write("3. Confidence Interval kya hai? - 95% sure range jisme real value hoga.")
-    st.write("4. Sample 1000 hi kyun, pura census kyun nahi? - Time aur paisa bachta hai, error 1% se kam rehta hai.")
-    st.write("5. Bengaluru fast kyun badh raha hai? - Jobs ke liye migration, birth rate se zyada migration hai.")
+        if "limit" in q:
+            st.success("Correct. Resources are limited, so population growth slows down over time.")
+        else:
+            st.error("Wrong. Correct answer: Population reaches a limit and slows down.")
+    st.write("**5 Most Expected Viva Questions:**")
+    st.write("1. What is CAGR? - Compound Annual Growth Rate. It is the average yearly growth rate from 2001 to 2011.")
+    st.write("2. What is Monte Carlo Simulation? - Repeating the same sampling process 1000 times to check reliability of the result.")
+    st.write("3. What is a Confidence Interval? - A range in which we are 95% confident that the true value lies.")
+    st.write("4. Why use a sample of 1000 instead of a full census? - It saves time and cost, and the error remains below 1%.")
+    st.write("5. Why is Bengaluru growing faster? - Due to migration for jobs. Migration is higher than the natural birth rate.")
