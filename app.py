@@ -4,133 +4,147 @@ import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
 from sklearn.linear_model import LinearRegression
+from scipy import stats
 
-st.set_page_config(page_title="Census AI Predictor", layout="wide")
-st.title("Census AI Predictor - Version 3.0")
-st.write("Real Census Data + Probability + Sampling + Machine Learning")
+st.set_page_config(page_title="Census AI Predictor V4", layout="wide")
+st.title("Census AI Predictor - Version 4.0")
+st.caption("Real Census Data | Machine Learning | Probability | Statistical Sampling | Hypothesis Testing")
 
-# Real Census Data: [2001, 2011, Sex Ratio, Literacy %]
+# District: [2001, 2011, Sex Ratio, Literacy]
 data = {
-    "Bidar": [1502219, 1703300, 952, 71.0],
-    "Bengaluru Urban": [6537124, 9621551, 908, 87.7],
-    "Mysuru": [2641904, 3001127, 985, 72.8],
-    "Kalaburagi": [2175404, 2566326, 962, 64.9],
-    "Hubballi-Dharwad": [1604236, 1847023, 960, 80.0],
-    "Belagavi": [4214314, 4779661, 969, 73.5],
-    "Karnataka": [52850562, 61130704, 973, 75.4],
-    "India": [1028737436, 1210854977, 943, 74.0]
+"Bidar":[1502219,1703300,952,71.0],"Bengaluru Urban":[6537124,9621551,908,87.7],
+"Mysuru":[2641904,3001127,985,72.8],"Kalaburagi":[2175404,2566326,962,64.9],
+"Belagavi":[4214314,4779661,969,73.5],"Hubballi-Dharwad":[1604236,1847023,960,80.0],
+"Ballari":[2027140,2452595,978,67.4],"Vijayapura":[1806918,2177331,960,67.2],
+"Shivamogga":[1642911,1752753,995,80.5],"Tumakuru":[2584711,2678980,984,75.1],
+"Raichur":[1669282,1928812,992,59.6],"Hassan":[1721644,1776421,1010,76.1],
+"Mandya":[1763705,1805769,995,70.1],"Kolar":[1387115,1540231,979,74.4],
+"Davanagere":[1790238,1945497,967,75.7],"Chitradurga":[1512088,1660378,969,73.7],
+"Bagalkot":[1651892,1889752,980,68.8],"Gadag":[971835,1064570,982,75.1],
+"Haveri":[1439129,1597668,970,77.4],"Koppal":[1191211,1389920,986,67.3],
+"Yadgir":[956180,1174271,982,51.8],"Chikkaballapur":[1149246,1255104,968,69.8],
+"Ramanagara":[1015276,1082739,976,69.2],"Chamarajanagar":[965462,1020791,989,61.4],
+"Dakshina Kannada":[1897360,2089649,1018,88.6],"Udupi":[1112959,1177361,1094,86.2],
+"Uttara Kannada":[1353644,1437169,987,84.1],"Kodagu":[548561,554519,1019,82.6],
+"Chikkamagaluru":[1140905,1137961,1008,79.2],"Karnataka":[52850562,61130704,973,75.4],
+"India":[1028737436,1210854977,943,74.0]
 }
 
 np.random.seed(42)
 pop = pd.DataFrame({
-    "Age": np.random.randint(1,85,20000),
-    "Gender": np.random.choice(["Male","Female"],20000,p=[0.51,0.49]),
-    "Area": np.random.choice(["Urban","Rural"],20000,p=[0.35,0.65]),
-    "Literate": np.random.choice([1,0],20000,p=[0.74,0.26])
+"Age":np.random.randint(1,85,20000),
+"Gender":np.random.choice(["Male","Female"],20000,p=[0.51,0.49]),
+"Area":np.random.choice(["Urban","Rural"],20000,p=[0.35,0.65]),
+"Literate":np.random.choice([1,0],20000,p=[0.74,0.26])
 })
 
-menu = st.sidebar.selectbox("Select Module", [
-    "Dashboard", "AI Prediction (3 Models)", "District Comparison",
-    "Age Pyramid", "Monte Carlo Simulation", "Sampling Lab",
-    "Probability and Confidence Interval"
-])
-place = st.sidebar.selectbox("Select Place", list(data.keys()))
-p2001, p2011, sex_ratio, literacy = data[place]
+place = st.sidebar.selectbox("Select District", list(data.keys()))
+p2001,p2011,sex_ratio,literacy = data[place]
+cagr = ((p2011/p2001)**(1/10)-1)*100
+r = st.sidebar.slider("Growth Rate %",0.1,3.5,float(round(cagr,2)))/100
+migration = st.sidebar.slider("Migration per Year (people)",-20000,100000,0,5000)
+st.sidebar.success(f"Real CAGR 2001-2011: {cagr:.2f}%")
+st.sidebar.info("Tip: Bengaluru me migration badha ke dekho, Bidar me kam karke dekho")
 
-# CAGR: real growth rate from census
-cagr = ((p2011/p2001) ** (1/10) - 1) * 100
-r = st.sidebar.slider("Annual Growth Rate %", 0.1, 3.0, float(round(cagr,2))) / 100
-st.sidebar.success(f"Real CAGR 2001-2011: {cagr:.2f}% per year")
-pred_2026 = int(p2011 * (1+r)**15)
-pred_2031 = int(p2011 * (1+r)**20)
+def predict(year, rate=r, mig=migration):
+    years = year-2011
+    base = p2011*(1+rate)**years
+    return int(base + mig*years)
 
-if menu == "Dashboard":
+tab1,tab2,tab3,tab4,tab5,tab6 = st.tabs([
+"Dashboard","AI Forecast 2051","District Comparison",
+"Age Pyramid","Statistics Lab","Viva Quiz"])
+
+with tab1:
     c1,c2,c3,c4 = st.columns(4)
-    c1.metric("2011 Population", f"{p2011:,}")
-    c2.metric("2026 Predicted", f"{pred_2026:,}", f"+{pred_2026-p2011:,}")
-    c3.metric("Sex Ratio", f"{sex_ratio} females / 1000 males")
-    c4.metric("Literacy Rate", f"{literacy}%")
-    years = list(range(2001,2042))
-    pops = [int(p2001*(1+r)**(y-2001)) for y in years]
-    df = pd.DataFrame({"Year":years,"Population":pops})
-    st.plotly_chart(px.line(df,x="Year",y="Population",title=place+" Population 2001-2041"),use_container_width=True)
-    st.info(f"Insight: At {r*100:.2f}% growth, {place} will reach {pred_2031:,} by 2031. Government must plan housing, water and schools for {pred_2031-p2011:,} extra people.")
-    st.download_button("Download Report CSV", df.to_csv(index=False), "census_report.csv")
+    c1.metric("2011 Population",f"{p2011:,}")
+    c2.metric("2026 Predicted",f"{predict(2026):,}",f"+{predict(2026)-p2011:,}")
+    c3.metric("2031 Predicted",f"{predict(2031):,}")
+    c4.metric("Sex Ratio / Literacy",f"{sex_ratio} / {literacy}%")
+    years=list(range(2001,2052))
+    df=pd.DataFrame({"Year":years,
+        "Medium":[int(p2001*(1+r)**(y-2001))+migration*max(0,y-2011) for y in years],
+        "Low":[int(p2001*(1+r*0.6)**(y-2001)) for y in years],
+        "High":[int(p2001*(1+r*1.5)**(y-2001)) for y in years]})
+    st.plotly_chart(px.line(df,x="Year",y=["Low","Medium","High"],title=place+" Forecast with Uncertainty Band"),use_container_width=True)
+    st.info(f"Insight: {place} may reach {predict(2031):,} by 2031 and {predict(2051):,} by 2051. Extra schools needed approx: {(predict(2031)-p2011)//5000}, extra hospital beds approx: {(predict(2031)-p2011)//1000}.")
+    report=f"CENSUS REPORT - {place}\n2011: {p2011:,}\n2026: {predict(2026):,}\n2031: {predict(2031):,}\n2051: {predict(2051):,}\nGrowth Rate: {r*100:.2f}%\nSex Ratio: {sex_ratio}\nLiteracy: {literacy}%"
+    st.download_button("Download Full Report",report,"census_report.txt")
+    st.download_button("Download Data CSV",df.to_csv(index=False),"census_data.csv")
 
-elif menu == "AI Prediction (3 Models)":
-    st.header("Comparison of 3 Prediction Models")
-    # Accuracy test: predict 2011 from 2001
-    predicted_2011 = int(p2001 * (1+r)**10)
-    error = abs(predicted_2011-p2011)/p2011*100
-    st.success(f"Model Accuracy Test: Predicted 2011 = {predicted_2011:,} | Actual 2011 = {p2011:,} | Error = {error:.2f}%")
-    years_hist = np.array([2001,2011]).reshape(-1,1)
-    model = LinearRegression().fit(years_hist, np.array([p2001,p2011]))
-    future_years = [2021,2026,2031,2041]
-    linear = model.predict(np.array(future_years).reshape(-1,1))
-    expo = [p2011*(1+r)**(y-2011) for y in future_years]
-    K = p2011*2.2
-    logistic = [K/(1+((K-p2011)/p2011)*np.exp(-r*2*(y-2011))) for y in future_years]
-    df = pd.DataFrame({"Year":future_years,"Exponential":expo,"Logistic":logistic,"ML Regression":linear})
+with tab2:
+    st.header("3 AI Models + Accuracy Test")
+    pred2011=int(p2001*(1+r)**10)
+    st.success(f"Accuracy Test: Predicted 2011 {pred2011:,} vs Actual {p2011:,} | Error {abs(pred2011-p2011)/p2011*100:.2f}%")
+    model=LinearRegression().fit(np.array([2001,2011]).reshape(-1,1),np.array([p2001,p2011]))
+    fy=[2021,2026,2031,2041,2051]
+    df=pd.DataFrame({"Year":fy,
+        "Exponential":[p2011*(1+r)**(y-2011) for y in fy],
+        "Logistic":[ (p2011*2.2)/(1+1.2*np.exp(-r*2*(y-2011))) for y in fy],
+        "ML Regression":model.predict(np.array(fy).reshape(-1,1))})
     st.dataframe(df.astype(int))
     st.plotly_chart(px.line(df,x="Year",y=df.columns[1:],title="Which Model is Most Accurate?"),use_container_width=True)
-    st.subheader("What-If Scenarios for 2031")
-    for name, rate in [("Low Growth",r*0.6),("Medium Growth",r),("High Growth",r*1.5)]:
-        st.write(f"{name} ({rate*100:.2f}%): **{int(p2011*(1+rate)**20):,}**")
-    st.info("Logistic Model is most realistic because population slows down due to limited resources, jobs and space.")
+    st.write("**Exponential:** Same growth forever. **Logistic:** Growth slows due to resources. **ML Regression:** Learns trend from past data. Logistic is most realistic for India.")
 
-elif menu == "District Comparison":
-    st.header("Compare All Districts")
-    rows = []
-    for name, vals in data.items():
-        g = ((vals[1]/vals[0])**(1/10)-1)*100
-        rows.append({"Place":name,"2001":vals[0],"2011":vals[1],"Growth %":round(g,2),
-                     "2026 Predicted":int(vals[1]*(1+g/100)**15),"Literacy %":vals[3]})
-    df = pd.DataFrame(rows)
-    st.dataframe(df)
-    st.plotly_chart(px.bar(df,x="Place",y="Growth %",title="Which District is Growing Fastest?"),use_container_width=True)
-    st.info("Bengaluru grows fastest due to migration for jobs. Bidar grows slower. This is why census prediction needs district-wise data, not one formula for India.")
+with tab3:
+    rows=[]
+    for name,v in data.items():
+        g=((v[1]/v[0])**(1/10)-1)*100
+        rows.append({"District":name,"2011":v[1],"Growth %":round(g,2),"Literacy %":v[3],"Sex Ratio":v[2],"2026 Predicted":int(v[1]*(1+g/100)**15)})
+    df=pd.DataFrame(rows).sort_values("Growth %",ascending=False)
+    st.dataframe(df,use_container_width=True)
+    st.plotly_chart(px.bar(df.head(10),x="District",y="Growth %",title="Top 10 Fastest Growing Districts"),use_container_width=True)
+    st.plotly_chart(px.scatter(df,x="Literacy %",y="Growth %",text="District",title="Literacy vs Growth: Education badhne se growth kam hota hai?"),use_container_width=True)
+    corr=df["Literacy %"].corr(df["Growth %"])
+    st.info(f"Correlation between Literacy and Growth = {corr:.2f}. Negative correlation means educated districts grow slower because families are smaller.")
 
-elif menu == "Age Pyramid":
-    st.header("Age Pyramid and Dependency Ratio")
+with tab4:
     bins=[0,10,20,30,40,50,60,70,85]
     labels=["0-10","10-20","20-30","30-40","40-50","50-60","60-70","70+"]
     pop["AgeGroup"]=pd.cut(pop.Age,bins,labels=labels)
-    pyramid=pop.groupby(["AgeGroup","Gender"],observed=True).size().unstack(fill_value=0)
-    pyramid["Male"]=-pyramid["Male"]
+    pyr=pop.groupby(["AgeGroup","Gender"],observed=True).size().unstack(fill_value=0)
+    pyr["Male"]=-pyr["Male"]
     fig=go.Figure()
-    fig.add_trace(go.Bar(y=pyramid.index,x=pyramid["Male"],name="Male",orientation="h"))
-    fig.add_trace(go.Bar(y=pyramid.index,x=pyramid["Female"],name="Female",orientation="h"))
+    fig.add_trace(go.Bar(y=pyr.index,x=pyr["Male"],name="Male",orientation="h"))
+    fig.add_trace(go.Bar(y=pyr.index,x=pyr["Female"],name="Female",orientation="h"))
     fig.update_layout(title=place+" Age Pyramid",barmode="overlay")
     st.plotly_chart(fig,use_container_width=True)
-    dependents=len(pop[(pop.Age<15)|(pop.Age>60)])
-    workers=len(pop[(pop.Age>=15)&(pop.Age<=60)])
-    st.metric("Dependency Ratio", f"{dependents/workers*100:.1f} dependents per 100 workers")
-    st.write("High dependency ratio means working people carry more burden for children and senior citizens.")
+    dep=len(pop[(pop.Age<15)|(pop.Age>60)]); work=len(pop[(pop.Age>=15)&(pop.Age<=60)])
+    st.metric("Dependency Ratio",f"{dep/work*100:.1f} per 100 workers")
 
-elif menu == "Monte Carlo Simulation":
-    st.header("Monte Carlo Simulation - 1000 Repeated Samples")
+with tab5:
+    st.header("Statistics Lab")
+    st.subheader("1. Monte Carlo Simulation")
     n=st.slider("Sample Size",100,2000,500)
     if st.button("Run 1000 Simulations"):
         means=[pop.sample(n).Age.mean() for _ in range(1000)]
-        st.plotly_chart(px.histogram(x=means,title="Average Age in 1000 Samples"),use_container_width=True)
-        st.success(f"True Average: {pop.Age.mean():.2f} | Simulation Average: {np.mean(means):.2f}")
-
-elif menu == "Sampling Lab":
-    st.header("Sampling Lab - Error vs Sample Size")
-    for n in [10,100,500,1000,5000]:
-        s=pop.sample(n)
-        err=abs(s.Age.mean()-pop.Age.mean())/pop.Age.mean()*100
-        st.write(f"Sample {n}: Error = **{err:.2f}%**")
-    st.success("Sample 1000+ gives error below 1%. That is why surveys work without counting everyone.")
-
-elif menu == "Probability and Confidence Interval":
-    st.header("Probability and 95% Confidence Interval")
+        st.plotly_chart(px.histogram(x=means,title="1000 Samples ka Average Age"),use_container_width=True)
+        st.success(f"True Average {pop.Age.mean():.2f} | Simulation {np.mean(means):.2f}")
+    st.subheader("2. Sampling Error")
+    for size in [10,100,500,1000,5000]:
+        err=abs(pop.sample(size).Age.mean()-pop.Age.mean())/pop.Age.mean()*100
+        st.write(f"Sample {size}: Error **{err:.2f}%**")
+    st.subheader("3. Probability and Confidence Interval")
     s=pop.sample(1000)
-    st.write(f"P(Female) = {(s.Gender=='Female').mean():.2f}")
-    st.write(f"P(Literate) = {s.Literate.mean():.2f}")
-    st.write(f"P(Age above 60) = {(s.Age>60).mean():.2f}")
-    mean,std=s.Age.mean(),s.Age.std()
-    margin=1.96*std/np.sqrt(1000)
-    st.success(f"95% confident true average age is between {mean-margin:.1f} and {mean+margin:.1f} years.")
+    st.write(f"P(Female)={(s.Gender=='Female').mean():.2f} | P(Literate)={s.Literate.mean():.2f} | P(Age>60)={(s.Age>60).mean():.2f}")
+    margin=1.96*s.Age.std()/np.sqrt(1000)
+    st.success(f"95% Confidence Interval: {s.Age.mean()-margin:.1f} to {s.Age.mean()+margin:.1f} years")
+    st.subheader("4. Chi-Square Test: Kya Literacy Gender pe depend karti hai?")
+    table=pd.crosstab(pop.Gender,pop.Literate)
+    chi2,p,_,_=stats.chi2_contingency(table)
+    st.dataframe(table)
+    st.write(f"Chi-Square = {chi2:.2f}, p-value = {p:.4f}")
+    st.info("p-value < 0.05 matlab relationship real hai, chance se nahi hua. Yahi Hypothesis Testing hai.")
 
-st.sidebar.info("Census AI Predictor V3 | Real Data + ML + Statistics")
+with tab6:
+    st.header("Viva Practice Quiz")
+    q=st.radio("Q1. Logistic model exponential se better kyun hai?",
+        ["Fast hai","Population limit pe rukti hai","Code chota hai"])
+    if st.button("Check Answer"):
+        st.success("Correct! Resources limited hain, isliye growth slow hoti hai.") if "limit" in q else st.error("Wrong. Sahi jawab: Population limit pe rukti hai.")
+    st.write("**Teacher ke 5 pakke sawal:**")
+    st.write("1. CAGR kya hai? - 2001 se 2011 tak har saal average growth rate.")
+    st.write("2. Monte Carlo kya hai? - Ek hi sampling 1000 baar karke reliability check karna.")
+    st.write("3. Confidence Interval kya hai? - 95% sure range jisme real value hoga.")
+    st.write("4. Sample 1000 hi kyun, pura census kyun nahi? - Time aur paisa bachta hai, error 1% se kam rehta hai.")
+    st.write("5. Bengaluru fast kyun badh raha hai? - Jobs ke liye migration, birth rate se zyada migration hai.")
