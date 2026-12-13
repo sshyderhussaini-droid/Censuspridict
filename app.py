@@ -6,8 +6,8 @@ import plotly.graph_objects as go
 from sklearn.linear_model import LinearRegression
 from scipy import stats
 
-st.set_page_config(page_title="Census AI Predictor V4", layout="wide")
-st.title("Census AI Predictor - Version 4.0")
+st.set_page_config(page_title="Census AI Predictor", layout="wide")
+st.title("Census AI Predictor")
 st.caption("Real Census Data | Machine Learning | Probability | Statistical Sampling | Hypothesis Testing")
 
 # District: [2001 Population, 2011 Population, Sex Ratio, Literacy Rate]
@@ -51,9 +51,9 @@ def predict(year, rate=r, mig=migration):
     base = p2011 * (1+rate)**years
     return int(base + mig*years)
 
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
 "Dashboard", "AI Forecast 2051", "District Comparison",
-"Age Pyramid", "Statistics Lab", "Viva Quiz"])
+"Age Pyramid", "Statistics Lab"])
 
 with tab1:
     c1,c2,c3,c4 = st.columns(4)
@@ -143,20 +143,4 @@ with tab5:
     st.write(f"Chi-Square Value = {chi2:.2f}, p-value = {p:.4f}")
     st.info("A p-value below 0.05 means the relationship is real and not due to chance. This is called Hypothesis Testing.")
 
-with tab6:
-    st.header("Viva Practice Quiz")
-    q = st.radio("Q1. Why is the Logistic Model better than the Exponential Model?",
-        ["It is faster", "Population reaches a limit and slows down", "The code is shorter"])
-    if st.button("Check Answer"):
-        if "limit" in q:
-            st.success("Correct. Resources are limited, so population growth slows down over time.")
-        else:
-            st.error("Wrong. Correct answer: Population reaches a limit and slows down.")
-    st.write("**5 Most Expected Viva Questions:**")
-    st.write("1. What is CAGR? - Compound Annual Growth Rate. It is the average yearly growth rate from 2001 to 2011.")
-    st.write("2. What is Monte Carlo Simulation? - Repeating the same sampling process 1000 times to check the reliability of the result.")
-    st.write("3. What is a Confidence Interval? - A range in which we are 95% confident that the true value lies.")
-    st.write("4. Why use a sample of 1000 instead of a full census? - It saves time and cost, and the error remains below 1%.")
-    st.write("5. Why is Bengaluru growing faster? - Due to migration for jobs. Migration is higher than the natural birth rate.")
-
-st.sidebar.info("Census AI Predictor V4 | Real Data + Machine Learning + Statistics")
+st.sidebar.info("Census AI Predictor | Real Data + Machine Learning + Statistics")
