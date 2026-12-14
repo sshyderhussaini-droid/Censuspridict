@@ -77,7 +77,7 @@ def predict(year, rate=r, mig=migration, base=p2011):
 
 def fmt(n):
     if n >= 1000000000:
-        return f"{n/1000000000:.2f} Billion ({n/1000000:.2f} Million)"
+        return f"{n/1000000000:.2f} Billion"
     if n >= 10000000:
         return f"{n/1000000:.2f} Million"
     if n >= 100000:
