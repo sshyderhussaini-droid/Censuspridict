@@ -6,8 +6,8 @@ import plotly.graph_objects as go
 from sklearn.linear_model import LinearRegression
 from scipy import stats
 
-st.set_page_config(page_title="Census AI Predictor", layout="wide")
-st.title("Census AI Predictor")
+st.set_page_config(page_title="population Census AI Predictor", layout="wide")
+st.title("population Census AI Predictor")
 st.caption("Real Census Data | Machine Learning | Probability | Statistical Sampling | Hypothesis Testing")
 
 # District: [2001 Population, 2011 Population, Sex Ratio, Literacy Rate]
@@ -143,4 +143,4 @@ with tab5:
     st.write(f"Chi-Square Value = {chi2:.2f}, p-value = {p:.4f}")
     st.info("A p-value below 0.05 means the relationship is real and not due to chance. This is called Hypothesis Testing.")
 
-st.sidebar.info("Census AI Predictor | Real Data + Machine Learning + Statistics")
+st.sidebar.info(" population Census AI Predictor | Real Data + Machine Learning + Statistics")
