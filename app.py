@@ -11,7 +11,6 @@ st.set_page_config(page_title="Population Census AI Predictor", layout="wide")
 st.title("Population Census AI Predictor")
 st.caption("Real Census Data | Machine Learning | Probability | Statistical Sampling | Hypothesis Testing | AI Clustering")
 
-# Population in Million, India in Billion. 1 Million = 1000000, 1 Billion = 1000000000
 data = {
 "Bidar":[int(1.502219*1000000),int(1.703300*1000000),952,71.0],
 "Bengaluru Urban":[int(6.537124*1000000),int(9.621551*1000000),908,87.7],
@@ -46,7 +45,6 @@ data = {
 "India":[int(1.028737436*1000000000),int(1.210854977*1000000000),943,74.0]
 }
 
-# Current estimated population 2026, United Nations projection
 current_population = {
     "India": int(1.482344 * 1000000000),
     "Karnataka": int(67.00 * 1000000)
@@ -145,9 +143,10 @@ with tab3:
     if search:
         df = df[df["District"].str.contains(search,case=False)]
     st.dataframe(df,use_container_width=True)
-    st.plotly_chart(px.bar(all_df.sort_values("Growth %",ascending=False).head(10),x="District",y="Growth %",title="Top 10 Fastest Growing Districts"),use_container_width=True)
-    st.plotly_chart(px.scatter(all_df,x="Literacy %",y="Growth %",text="District",title="Literacy vs Growth"),use_container_width=True)
-    corr=all_df["Literacy %"].corr(all_df["Growth %"])
+    districts_only = all_df[~all_df.District.isin(["Karnataka","India"])]
+    st.plotly_chart(px.bar(districts_only.sort_values("Growth %",ascending=False).head(10),x="District",y="Growth %",title="Top 10 Fastest Growing Districts"),use_container_width=True)
+    st.plotly_chart(px.scatter(districts_only,x="Literacy %",y="Growth %",text="District",title="Literacy vs Growth"),use_container_width=True)
+    corr=districts_only["Literacy %"].corr(districts_only["Growth %"])
     st.info(f"Correlation between Literacy and Growth = {corr:.2f}. Negative correlation means educated districts grow slower.")
 
 with tab4:
