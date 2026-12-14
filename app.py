@@ -11,23 +11,45 @@ st.set_page_config(page_title="Population Census AI Predictor", layout="wide")
 st.title("Population Census AI Predictor")
 st.caption("Real Census Data | Machine Learning | Probability | Statistical Sampling | Hypothesis Testing | AI Clustering")
 
+# Population in Million, India in Billion. 1 Million = 1000000, 1 Billion = 1000000000
 data = {
-"Bidar":[1502219,1703300,952,71.0],"Bengaluru Urban":[6537124,9621551,908,87.7],
-"Mysuru":[2641904,3001127,985,72.8],"Kalaburagi":[2175404,2566326,962,64.9],
-"Belagavi":[4214314,4779661,969,73.5],"Hubballi-Dharwad":[1604236,1847023,960,80.0],
-"Ballari":[2027140,2452595,978,67.4],"Vijayapura":[1806918,2177331,960,67.2],
-"Shivamogga":[1642911,1752753,995,80.5],"Tumakuru":[2584711,2678980,984,75.1],
-"Raichur":[1669282,1928812,992,59.6],"Hassan":[1721644,1776421,1010,76.1],
-"Mandya":[1763705,1805769,995,70.1],"Kolar":[1387115,1540231,979,74.4],
-"Davanagere":[1790238,1945497,967,75.7],"Chitradurga":[1512088,1660378,969,73.7],
-"Bagalkot":[1651892,1889752,980,68.8],"Gadag":[971835,1064570,982,75.1],
-"Haveri":[1439129,1597668,970,77.4],"Koppal":[1191211,1389920,986,67.3],
-"Yadgir":[956180,1174271,982,51.8],"Chikkaballapur":[1149246,1255104,968,69.8],
-"Ramanagara":[1015276,1082739,976,69.2],"Chamarajanagar":[965462,1020791,989,61.4],
-"Dakshina Kannada":[1897360,2089649,1018,88.6],"Udupi":[1112959,1177361,1094,86.2],
-"Uttara Kannada":[1353644,1437169,987,84.1],"Kodagu":[548561,554519,1019,82.6],
-"Chikkamagaluru":[1140905,1137961,1008,79.2],"Karnataka":[52850562,61130704,973,75.4],
-"India":[1028737436,1210854977,943,74.0]
+"Bidar":[int(1.502219*1000000),int(1.703300*1000000),952,71.0],
+"Bengaluru Urban":[int(6.537124*1000000),int(9.621551*1000000),908,87.7],
+"Mysuru":[int(2.641904*1000000),int(3.001127*1000000),985,72.8],
+"Kalaburagi":[int(2.175404*1000000),int(2.566326*1000000),962,64.9],
+"Belagavi":[int(4.214314*1000000),int(4.779661*1000000),969,73.5],
+"Hubballi-Dharwad":[int(1.604236*1000000),int(1.847023*1000000),960,80.0],
+"Ballari":[int(2.027140*1000000),int(2.452595*1000000),978,67.4],
+"Vijayapura":[int(1.806918*1000000),int(2.177331*1000000),960,67.2],
+"Shivamogga":[int(1.642911*1000000),int(1.752753*1000000),995,80.5],
+"Tumakuru":[int(2.584711*1000000),int(2.678980*1000000),984,75.1],
+"Raichur":[int(1.669282*1000000),int(1.928812*1000000),992,59.6],
+"Hassan":[int(1.721644*1000000),int(1.776421*1000000),1010,76.1],
+"Mandya":[int(1.763705*1000000),int(1.805769*1000000),995,70.1],
+"Kolar":[int(1.387115*1000000),int(1.540231*1000000),979,74.4],
+"Davanagere":[int(1.790238*1000000),int(1.945497*1000000),967,75.7],
+"Chitradurga":[int(1.512088*1000000),int(1.660378*1000000),969,73.7],
+"Bagalkot":[int(1.651892*1000000),int(1.889752*1000000),980,68.8],
+"Gadag":[int(0.971835*1000000),int(1.064570*1000000),982,75.1],
+"Haveri":[int(1.439129*1000000),int(1.597668*1000000),970,77.4],
+"Koppal":[int(1.191211*1000000),int(1.389920*1000000),986,67.3],
+"Yadgir":[int(0.956180*1000000),int(1.174271*1000000),982,51.8],
+"Chikkaballapur":[int(1.149246*1000000),int(1.255104*1000000),968,69.8],
+"Ramanagara":[int(1.015276*1000000),int(1.082739*1000000),976,69.2],
+"Chamarajanagar":[int(0.965462*1000000),int(1.020791*1000000),989,61.4],
+"Dakshina Kannada":[int(1.897360*1000000),int(2.089649*1000000),1018,88.6],
+"Udupi":[int(1.112959*1000000),int(1.177361*1000000),1094,86.2],
+"Uttara Kannada":[int(1.353644*1000000),int(1.437169*1000000),987,84.1],
+"Kodagu":[int(0.548561*1000000),int(0.554519*1000000),1019,82.6],
+"Chikkamagaluru":[int(1.140905*1000000),int(1.137961*1000000),1008,79.2],
+"Karnataka":[int(52.850562*1000000),int(61.130704*1000000),973,75.4],
+"India":[int(1.028737436*1000000000),int(1.210854977*1000000000),943,74.0]
+}
+
+# Current estimated population 2026, United Nations projection
+current_population = {
+    "India": int(1.482344 * 1000000000),
+    "Karnataka": int(67.00 * 1000000)
 }
 
 np.random.seed(42)
@@ -44,9 +66,13 @@ cagr = ((p2011/p2001)**(1/10)-1)*100
 r = st.sidebar.slider("Growth Rate %",0.1,3.5,float(round(cagr,2)))/100
 migration = st.sidebar.slider("Migration per Year (people)",-20000,100000,0,5000)
 st.sidebar.success(f"Real CAGR 2001-2011: {cagr:.2f}%")
-st.sidebar.info("Tip: Select India to see population in Billion.")
+st.sidebar.info("Tip: Select India to see current population in Billion.")
 
 def predict(year, rate=r, mig=migration, base=p2011):
+    if place in current_population and year >= 2026:
+        current = current_population[place]
+        current_rate = 0.0089 if place == "India" else rate
+        return int(current*(1+current_rate)**(year-2026) + mig*(year-2026))
     return int(base*(1+rate)**(year-2011) + mig*(year-2011))
 
 def fmt(n):
@@ -61,11 +87,15 @@ def fmt(n):
 rows=[]
 for name,v in data.items():
     g=((v[1]/v[0])**(1/10)-1)*100
-    p2026=int(v[1]*(1+g/100)**15); p2031=int(v[1]*(1+g/100)**20)
+    if name in current_population:
+        p2026=current_population[name]
+        rate2=0.0089 if name=="India" else g/100
+        p2031=int(p2026*(1+rate2)**5)
+    else:
+        p2026=int(v[1]*(1+g/100)**15); p2031=int(v[1]*(1+g/100)**20)
     rows.append({"District":name,"2011 Population":fmt(v[1]),"2026 Current":fmt(p2026),
                  "2031 Predicted":fmt(p2031),"Growth %":round(g,2),
-                 "Literacy %":v[3],"Sex Ratio":v[2],
-                 "2011_Value":v[1],"2026_Value":p2026,"2031_Value":p2031})
+                 "Literacy %":v[3],"Sex Ratio":v[2]})
 all_df = pd.DataFrame(rows)
 
 tab1,tab2,tab3,tab4,tab5,tab6,tab7 = st.tabs([
@@ -78,15 +108,17 @@ with tab1:
     c2.metric("2026 Current Predicted",fmt(predict(2026)))
     c3.metric("2031 Predicted",fmt(predict(2031)))
     c4.metric("Sex Ratio / Literacy",f"{sex_ratio} / {literacy}%")
-    st.success(f"{place}: 2011 = {fmt(p2011)} | 2026 Current = {fmt(predict(2026))} | 2031 = {fmt(predict(2031))} | 2051 = {fmt(predict(2051))}")
+    st.success(f"{place}: 2011 Census = {fmt(p2011)} | 2026 Current = {fmt(predict(2026))} | 2031 = {fmt(predict(2031))} | 2051 = {fmt(predict(2051))}")
+    if place == "India":
+        st.info("India Current Population 2026: 1.48 Billion (1482.34 Million / 148.2 Crore) as per United Nations population projection. Future prediction starts from this current value, not from 2011.")
     years=list(range(2001,2052))
     df=pd.DataFrame({"Year":years,
-        "Medium (Million)":[round((int(p2001*(1+r)**(y-2001))+migration*max(0,y-2011))/1000000,2) for y in years],
+        "Medium (Million)":[round(predict(y)/1000000,2) if y>=2026 else round(int(p2001*(1+r)**(y-2001))/1000000,2) for y in years],
         "Low (Million)":[round(int(p2001*(1+r*0.6)**(y-2001))/1000000,2) for y in years],
         "High (Million)":[round(int(p2001*(1+r*1.5)**(y-2001))/1000000,2) for y in years]})
-    st.plotly_chart(px.line(df,x="Year",y=df.columns[1:],title=place+" Forecast in Million with Uncertainty Band"),use_container_width=True)
+    st.plotly_chart(px.line(df,x="Year",y=df.columns[1:],title=place+" Forecast in Million"),use_container_width=True)
     st.info(f"Insight: {place} may reach {fmt(predict(2031))} by 2031 and {fmt(predict(2051))} by 2051.")
-    report=f"POPULATION CENSUS REPORT - {place}\n2011: {fmt(p2011)}\n2026 Current: {fmt(predict(2026))}\n2031: {fmt(predict(2031))}\n2051: {fmt(predict(2051))}\nGrowth Rate: {r*100:.2f}%\nSex Ratio: {sex_ratio}\nLiteracy: {literacy}%"
+    report=f"POPULATION CENSUS REPORT - {place}\n2011 Census: {fmt(p2011)}\n2026 Current: {fmt(predict(2026))}\n2031: {fmt(predict(2031))}\n2051: {fmt(predict(2051))}\nGrowth Rate: {r*100:.2f}%\nSex Ratio: {sex_ratio}\nLiteracy: {literacy}%"
     st.download_button("Download Full Report",report,"census_report.txt")
     st.download_button("Download Data CSV",df.to_csv(index=False),"census_data.csv")
 
@@ -97,23 +129,22 @@ with tab2:
     model=LinearRegression().fit(np.array([2001,2011]).reshape(-1,1),np.array([p2001,p2011]))
     fy=[2021,2026,2031,2041,2051]
     df=pd.DataFrame({"Year":fy,
-        "Exponential":[fmt(p2011*(1+r)**(y-2011)) for y in fy],
-        "Logistic":[fmt((p2011*2.2)/(1+1.2*np.exp(-r*2*(y-2011)))) for y in fy],
+        "Exponential":[fmt(predict(y)) for y in fy],
+        "Logistic":[fmt((predict(2026)*1.4)/(1+0.4*np.exp(-0.02*(y-2026)))) for y in fy],
         "ML Regression":[fmt(x) for x in model.predict(np.array(fy).reshape(-1,1))]})
     st.dataframe(df,use_container_width=True)
     chart=pd.DataFrame({"Year":fy,
-        "Exponential (Million)":[round(p2011*(1+r)**(y-2011)/1000000,2) for y in fy],
-        "Logistic (Million)":[round(((p2011*2.2)/(1+1.2*np.exp(-r*2*(y-2011))))/1000000,2) for y in fy],
+        "Exponential (Million)":[round(predict(y)/1000000,2) for y in fy],
         "ML Regression (Million)":[round(x/1000000,2) for x in model.predict(np.array(fy).reshape(-1,1))]})
-    st.plotly_chart(px.line(chart,x="Year",y=chart.columns[1:],title="Which Model is Most Accurate? Population in Million"),use_container_width=True)
-    st.write("**Exponential:** Same growth forever. **Logistic:** Growth slows due to limited resources. **ML Regression:** Learns trend from past data. Logistic is most realistic for India.")
+    st.plotly_chart(px.line(chart,x="Year",y=chart.columns[1:],title="Population in Million"),use_container_width=True)
+    st.write("**Exponential:** Same growth forever. **Logistic:** Growth slows due to limited resources. **ML Regression:** Learns trend from past data.")
 
 with tab3:
     search = st.text_input("Search District")
     df = all_df.sort_values("Growth %",ascending=False)
     if search:
         df = df[df["District"].str.contains(search,case=False)]
-    st.dataframe(df[["District","2011 Population","2026 Current","2031 Predicted","Growth %","Literacy %","Sex Ratio"]],use_container_width=True)
+    st.dataframe(df,use_container_width=True)
     st.plotly_chart(px.bar(all_df.sort_values("Growth %",ascending=False).head(10),x="District",y="Growth %",title="Top 10 Fastest Growing Districts"),use_container_width=True)
     st.plotly_chart(px.scatter(all_df,x="Literacy %",y="Growth %",text="District",title="Literacy vs Growth"),use_container_width=True)
     corr=all_df["Literacy %"].corr(all_df["Growth %"])
@@ -163,7 +194,7 @@ with tab6:
     d1 = col1.selectbox("District 1", list(data.keys()), index=0)
     d2 = col2.selectbox("District 2", list(data.keys()), index=1)
     comp = all_df[all_df["District"].isin([d1,d2])]
-    st.dataframe(comp[["District","2011 Population","2026 Current","2031 Predicted","Growth %","Literacy %","Sex Ratio"]],use_container_width=True)
+    st.dataframe(comp,use_container_width=True)
     years=list(range(2001,2052))
     def series(name):
         v=data[name]; g=((v[1]/v[0])**(1/10)-1)
@@ -185,7 +216,6 @@ with tab7:
     st.plotly_chart(px.scatter(cdf2,x="Literacy %",y="Growth %",color="Category",text="District",title="AI Groups Districts Automatically"),use_container_width=True)
     st.dataframe(cdf2[["District","2011 Population","2026 Current","Growth %","Literacy %","Category"]].sort_values("Growth %",ascending=False),use_container_width=True)
     st.write("K-Means is Unsupervised Machine Learning. We do not give labels, AI finds 3 groups itself.")
-
     st.subheader("2. Smart City Planner for "+place)
     schools = st.number_input("Current Schools",100,10000,500)
     hospitals = st.number_input("Current Hospital Beds",100,50000,2000)
@@ -194,15 +224,14 @@ with tab7:
     c1,c2 = st.columns(2)
     c1.metric("Schools Needed in 2031",f"{need_schools:,}",f"Shortage {max(0,need_schools-schools):,}")
     c2.metric("Hospital Beds Needed in 2031",f"{need_beds:,}",f"Shortage {max(0,need_beds-hospitals):,}")
-
     st.subheader("3. What-If Simulator")
     birth = st.slider("Birth Rate %",0.5,3.0,1.8,0.1)
     death = st.slider("Death Rate %",0.1,1.5,0.7,0.1)
     mig2 = st.slider("Extra Migration per Year",-10000,50000,0,1000)
     net = (birth-death)/100
-    result = int(p2011*(1+net)**20 + mig2*20)
+    base2026 = predict(2026)
+    result = int(base2026*(1+net)**5 + mig2*5)
     st.success(f"If birth rate is {birth}% and death rate is {death}%, {place} population in 2031 will be {fmt(result)}")
-
     st.subheader("4. Outlier Detection using Z-Score")
     cdf2["Z-Score"] = (cdf2["Growth %"]-cdf2["Growth %"].mean())/cdf2["Growth %"].std()
     out = cdf2[abs(cdf2["Z-Score"])>2][["District","2011 Population","Growth %","Z-Score"]]
