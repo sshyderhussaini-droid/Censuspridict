@@ -1,280 +1,311 @@
-import streamlit as st
-import pandas as pd
+"""Population Census Predictor. Run: streamlit run census_app.py"""
 import numpy as np
+import pandas as pd
 import plotly.express as px
-import plotly.graph_objects as go
-from sklearn.linear_model import LinearRegression
+import streamlit as st
+from scipy import stats
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
-from scipy import stats
 
-st.set_page_config(page_title="Population Census AI Predictor", layout="wide")
-st.title("Population Census AI Predictor")
-st.caption("Real Census Data | Machine Learning | Probability | Statistics | AI Clustering")
+st.set_page_config(page_title="Population Census Predictor", layout="wide")
 
-data = {
-"Bidar": [1502219, 1703300, 952, 71.0],
-"Bengaluru Urban": [6537124, 9621551, 908, 87.7],
-"Mysuru": [2641904, 3001127, 985, 72.8],
-"Kalaburagi": [2175404, 2566326, 962, 64.9],
-"Belagavi": [4214314, 4779661, 969, 73.5],
-"Hubballi-Dharwad": [1604236, 1847023, 960, 80.0],
-"Ballari": [2027140, 2452595, 978, 67.4],
-"Vijayapura": [1806918, 2177331, 960, 67.2],
-"Shivamogga": [1642911, 1752753, 995, 80.5],
-"Tumakuru": [2584711, 2678980, 984, 75.1],
-"Raichur": [1669282, 1928812, 992, 59.6],
-"Hassan": [1721644, 1776421, 1010, 76.1],
-"Mandya": [1763705, 1805769, 995, 70.1],
-"Kolar": [1387115, 1540231, 979, 74.4],
-"Davanagere": [1790238, 1945497, 967, 75.7],
-"Chitradurga": [1512088, 1660378, 969, 73.7],
-"Bagalkot": [1651892, 1889752, 980, 68.8],
-"Gadag": [971835, 1064570, 982, 75.1],
-"Haveri": [1439129, 1597668, 970, 77.4],
-"Koppal": [1191211, 1389920, 986, 67.3],
-"Yadgir": [956180, 1174271, 982, 51.8],
-"Chikkaballapur": [1149246, 1255104, 968, 69.8],
-"Ramanagara": [1015276, 1082739, 976, 69.2],
-"Chamarajanagar": [965462, 1020791, 989, 61.4],
-"Dakshina Kannada": [1897360, 2089649, 1018, 88.6],
-"Udupi": [1112959, 1177361, 1094, 86.2],
-"Uttara Kannada": [1353644, 1437169, 987, 84.1],
-"Kodagu": [548561, 554519, 1019, 82.6],
-"Chikkamagaluru": [1140905, 1137961, 1008, 79.2],
-"Karnataka": [52850562, 61130704, 973, 75.4],
-"India": [1028737436, 1210854977, 943, 74.0],
+# name: (population 2001, population 2011, sex ratio, literacy %)
+DATA = {
+    "Bidar": (1502219, 1703300, 952, 71.0),
+    "Bengaluru Urban": (6537124, 9621551, 908, 87.7),
+    "Mysuru": (2641904, 3001127, 985, 72.8),
+    "Kalaburagi": (2175404, 2566326, 962, 64.9),
+    "Belagavi": (4214314, 4779661, 969, 73.5),
+    "Hubballi-Dharwad": (1604236, 1847023, 960, 80.0),
+    "Ballari": (2027140, 2452595, 978, 67.4),
+    "Vijayapura": (1806918, 2177331, 960, 67.2),
+    "Shivamogga": (1642911, 1752753, 995, 80.5),
+    "Tumakuru": (2584711, 2678980, 984, 75.1),
+    "Raichur": (1669282, 1928812, 992, 59.6),
+    "Hassan": (1721644, 1776421, 1010, 76.1),
+    "Mandya": (1763705, 1805769, 995, 70.1),
+    "Kolar": (1387115, 1540231, 979, 74.4),
+    "Davanagere": (1790238, 1945497, 967, 75.7),
+    "Chitradurga": (1512088, 1660378, 969, 73.7),
+    "Bagalkot": (1651892, 1889752, 980, 68.8),
+    "Gadag": (971835, 1064570, 982, 75.1),
+    "Haveri": (1439129, 1597668, 970, 77.4),
+    "Koppal": (1191211, 1389920, 986, 67.3),
+    "Yadgir": (956180, 1174271, 982, 51.8),
+    "Chikkaballapur": (1149246, 1255104, 968, 69.8),
+    "Ramanagara": (1015276, 1082739, 976, 69.2),
+    "Chamarajanagar": (965462, 1020791, 989, 61.4),
+    "Dakshina Kannada": (1897360, 2089649, 1018, 88.6),
+    "Udupi": (1112959, 1177361, 1094, 86.2),
+    "Uttara Kannada": (1353644, 1437169, 987, 84.1),
+    "Kodagu": (548561, 554519, 1019, 82.6),
+    "Chikkamagaluru": (1140905, 1137961, 1008, 79.2),
+    "Karnataka": (52850562, 61095297, 973, 75.4),
+    "India": (1028737436, 1210854977, 943, 74.0),
 }
-current_pop = {"India": 1482344000, "Karnataka": 67000000}
+AGGREGATES = ["Karnataka", "India"]
+# Assumed 2026 estimates (not census counts)
+ESTIMATE_2026 = {"India": 1_482_344_000, "Karnataka": 67_000_000}
+YEARS = np.arange(2001, 2052)
 
-place = st.sidebar.selectbox("Select District", list(data.keys()))
-p2001, p2011, sex_ratio, literacy = data[place]
-cagr = ((p2011 / p2001) ** (1/10) - 1) * 100
-real_cagr = cagr / 100
-default_rate = 0.89 if place == "India" else float(round(cagr, 2))
-r = st.sidebar.slider("Growth Rate %", 0.1, 3.5, default_rate) / 100
-migration = st.sidebar.slider("Migration per Year (people)", -20000, 100000, 0, 5000)
-st.sidebar.success(f"Real CAGR 2001-2011: {cagr:.2f}%")
-if place == "India":
-    st.sidebar.info("India default is UN rate 0.89%. Move slider to test What-If.")
+
+def cagr(name):
+    p2001, p2011 = DATA[name][:2]
+    return (p2011 / p2001) ** 0.1 - 1
+
+
+def default_rate(name):
+    return 0.0089 if name == "India" else cagr(name)
+
+
+def forecast(name, years, rate, migration=0):
+    """One model used everywhere, so cards, charts and tables always agree.
+
+    Past years interpolate between known points. Future years compound from
+    the latest point, plus yearly net migration from that point onward.
+    """
+    known = {2001: DATA[name][0], 2011: DATA[name][1]}
+    if name in ESTIMATE_2026:
+        known[2026] = ESTIMATE_2026[name]
+    base_year = max(known)
+    years = np.asarray(years)
+    past = np.exp(np.interp(years, list(known), np.log(list(known.values()))))
+    ahead = np.maximum(years - base_year, 0)
+    future = known[base_year] * (1 + rate) ** ahead + migration * ahead
+    return np.where(years <= base_year, past, future)
+
+
+def logistic(name, years, rate, capacity_factor=1.4):
+    """Illustrative S-curve from 2026 whose starting growth matches `rate`."""
+    p0 = float(forecast(name, 2026, rate))
+    k = p0 * capacity_factor
+    intrinsic = np.log1p(rate) / (1 - p0 / k)
+    t = np.asarray(years) - 2026
+    return k / (1 + (k / p0 - 1) * np.exp(-intrinsic * t))
+
 
 def fmt(n):
-    n = int(n)
-    if n >= 1000000000:
-        return f"{n/1000000000:.2f} Billion"
-    if n >= 10000000:
-        return f"{n/1000000:.2f} Million"
-    if n >= 100000:
-        return f"{n/100000:.2f} Lakh"
+    n = int(round(float(n)))
+    if abs(n) >= 10_000_000:
+        return f"{n / 10_000_000:.2f} Crore"
+    if abs(n) >= 100_000:
+        return f"{n / 100_000:.2f} Lakh"
     return f"{n:,}"
 
-def mig_term(year):
-    return migration * max(0, year - 2011)
 
-def predict(year, rate_val=r):
-    if place in current_pop and year >= 2026:
-        cur = current_pop[place]
-        return int(cur * (1 + rate_val) ** (year - 2026) + mig_term(year))
-    return int(p2011 * (1 + rate_val) ** (year - 2011) + mig_term(year))
+def show(df):
+    st.dataframe(df, use_container_width=True, hide_index=True)
 
-def predict_with_rate(year, rate_val):
-    if place in current_pop:
-        implied = (current_pop[place] / p2001) ** (1/25) - 1
-        if year <= 2026:
-            adj = implied + (rate_val - real_cagr)
-            return int(p2001 * (1 + adj) ** (year - 2001) + mig_term(year))
-        return int(current_pop[place] * (1 + rate_val) ** (year - 2026) + mig_term(year))
-    return int(p2001 * (1 + rate_val) ** (year - 2001) + mig_term(year))
 
-# Statistics Lab ke liye sample data - Age Pyramid hat gaya, par ye Stats ke liye chahiye
-def make_pop(district_name, sex_val, lit_val, growth_val):
-    seed = 0
-    for ch in district_name:
-        seed = (seed * 31 + ord(ch)) % 100000
-    rng = np.random.default_rng(seed)
-    p_female = sex_val / (1000 + sex_val)
-    p_urban = float(np.clip(0.35 + (lit_val - 75) / 200, 0.15, 0.75))
-    peak_age = float(np.clip(28 - growth_val * 4, 12, 28))
-    ages = np.clip(rng.triangular(1, peak_age, 85, 20000).astype(int), 1, 84)
-    genders = rng.choice(["Male", "Female"], 20000, p=[1-p_female, p_female])
-    areas = rng.choice(["Urban", "Rural"], 20000, p=[p_urban, 1-p_urban])
-    lit_probs = []
-    for g, a in zip(genders, ages):
-        if a < 7:
-            lit_probs.append(0.0)
-        elif g == "Male":
-            lit_probs.append(min(0.98, lit_val/100 + 0.05))
-        else:
-            lit_probs.append(max(0.05, lit_val/100 - 0.05))
-    literate = (rng.random(20000) < np.array(lit_probs)).astype(int)
-    return pd.DataFrame({"Age": ages, "Gender": genders, "Area": areas, "Literate": literate})
+def plot(fig):
+    st.plotly_chart(fig, use_container_width=True)
 
-pop = make_pop(place, sex_ratio, literacy, cagr)
 
-rows = []
-for name, v in data.items():
-    g = ((v[1]/v[0]) ** (1/10) - 1) * 100
-    if name in current_pop:
-        p2026 = current_pop[name]
-        rate2 = 0.0089 if name == "India" else g/100
-        p2031 = int(p2026 * (1+rate2) ** 5)
-    else:
-        p2026 = int(v[1] * (1+g/100) ** 15)
-        p2031 = int(v[1] * (1+g/100) ** 20)
-    rows.append({"District": name, "2011 Population": fmt(v[1]), "2026 Current": fmt(p2026),
-                 "2031 Predicted": fmt(p2031), "Growth %": round(g, 2),
-                 "Literacy %": v[3], "Sex Ratio": v[2]})
-all_df = pd.DataFrame(rows)
+@st.cache_data
+def summary_table():
+    rows = []
+    for name, (_, p2011, sex, lit) in DATA.items():
+        p2026, p2031 = forecast(name, [2026, 2031], default_rate(name))
+        rows.append({"District": name, "2011": p2011, "2026 est.": int(p2026),
+                     "2031 forecast": int(p2031), "Growth %": round(cagr(name) * 100, 2),
+                     "Literacy %": lit, "Sex ratio": sex})
+    return pd.DataFrame(rows)
 
-# 6 TABS - Age Pyramid hat gaya
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
-    "Dashboard", "AI Forecast 2051", "District Comparison",
-    "Statistics Lab", "District vs District", "AI Advanced Lab"])
 
-with tab1:
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("2011 Population", fmt(p2011))
-    c2.metric("2026 Current Predicted", fmt(predict(2026)))
-    c3.metric("2031 Predicted", fmt(predict(2031)))
-    c4.metric("Sex Ratio / Literacy", f"{sex_ratio} / {literacy}%")
-    st.success(f"{place}: 2011 = {fmt(p2011)} | 2026 = {fmt(predict(2026))} | 2031 = {fmt(predict(2031))} | 2051 = {fmt(predict(2051))}")
-    if place == "India":
-        st.info("India 2026: 1.48 Billion as per UN projection.")
-    years_list = list(range(2001, 2052))
-    chart1_df = pd.DataFrame({
-        "Year": years_list,
-        "Medium": [round(predict_with_rate(y, r)/1000000, 2) for y in years_list],
-        "Low": [round(predict_with_rate(y, r*0.6)/1000000, 2) for y in years_list],
-        "High": [round(predict_with_rate(y, r*1.5)/1000000, 2) for y in years_list],
+@st.cache_data
+def synthetic_sample(name, size=20_000):
+    """Made-up individuals for teaching statistics. Not census microdata."""
+    _, _, sex, lit = DATA[name]
+    rng = np.random.default_rng(list(name.encode()))
+    peak = np.clip(28 - cagr(name) * 400, 12, 28)
+    age = np.clip(rng.triangular(1, peak, 85, size).astype(int), 1, 84)
+    female = rng.random(size) < sex / (1000 + sex)
+    p_lit = np.clip(lit / 100 + np.where(female, -0.05, 0.05), 0.05, 0.98)
+    literate = (rng.random(size) < p_lit) & (age >= 7)
+    return pd.DataFrame({"Age": age, "Gender": np.where(female, "Female", "Male"),
+                         "Literate": np.where(literate, "Yes", "No")})
+
+
+# ---------- Tabs ----------
+def dashboard(place, rate, migration):
+    _, p2011, sex, lit = DATA[place]
+    p2026, p2031, p2051 = forecast(place, [2026, 2031, 2051], rate, migration)
+    cols = st.columns(4)
+    cols[0].metric("2011 census", fmt(p2011))
+    cols[1].metric("2026 estimate", fmt(p2026))
+    cols[2].metric("2031 forecast", fmt(p2031))
+    cols[3].metric("Sex ratio / literacy", f"{sex} / {lit}%")
+
+    df = pd.DataFrame({"Year": YEARS})
+    for label, factor in [("Low", 0.6), ("Medium", 1.0), ("High", 1.5)]:
+        df[label] = forecast(place, YEARS, rate * factor, migration).round().astype(int)
+    plot(px.line(df, x="Year", y=["Low", "Medium", "High"],
+                 labels={"value": "Population", "variable": "Scenario"},
+                 title=f"{place}: forecast scenarios"))
+
+    report = (f"POPULATION REPORT: {place}\n2011 census: {fmt(p2011)}\n"
+              f"2026 estimate: {fmt(p2026)}\n2031 forecast: {fmt(p2031)}\n"
+              f"2051 forecast: {fmt(p2051)}\nGrowth rate: {rate:.2%}\n"
+              f"Net migration per year: {migration:,}\n")
+    left, right = st.columns(2)
+    left.download_button("Download report", report, f"{place}_report.txt")
+    right.download_button("Download data (CSV)", df.to_csv(index=False), f"{place}_forecast.csv")
+
+
+def models(place, rate, migration):
+    st.warning("Only two census points (2001 and 2011) are available, so no model's "
+               "accuracy can be tested here. Treat these as scenarios.")
+    years = np.array([2021, 2026, 2031, 2041, 2051])
+    p2001, p2011 = DATA[place][:2]
+    df = pd.DataFrame({
+        "Year": years,
+        "Exponential": forecast(place, years, rate, migration),
+        "Logistic (illustrative)": logistic(place, years, rate),
+        "Linear trend": p2011 + (p2011 - p2001) / 10 * (years - 2011),
     })
-    st.plotly_chart(px.line(chart1_df, x="Year", y=["Medium", "Low", "High"], title=place + " Forecast in Million"), use_container_width=True)
-    st.info(f"Insight: {place} may reach {fmt(predict(2031))} by 2031 and {fmt(predict(2051))} by 2051.")
-    report = f"POPULATION CENSUS REPORT - {place}\n2011 Census: {fmt(p2011)}\n2026 Current: {fmt(predict(2026))}\n2031: {fmt(predict(2031))}\n2051: {fmt(predict(2051))}\nGrowth Rate: {r*100:.2f}%\nSex Ratio: {sex_ratio}\nLiteracy: {literacy}%"
-    st.download_button("Download Full Report", report, "census_report.txt")
-    st.download_button("Download Data CSV", chart1_df.to_csv(index=False), "census_data.csv")
+    show(df.set_index("Year").map(fmt).reset_index())
+    plot(px.line(df, x="Year", y=df.columns[1:], labels={"value": "Population", "variable": "Model"}))
+    st.caption("Exponential: constant % growth. Logistic: slows toward an assumed limit "
+               "(1.4 × the 2026 value, no migration). Linear: same number added each year.")
 
-with tab2:
-    st.header("3 AI Models and Accuracy Test")
-    pred2011 = int(p2001 * (1 + real_cagr) ** 10)
-    st.success(f"Accuracy Test (using Real CAGR {real_cagr*100:.2f}%): Predicted 2011 {fmt(pred2011)} vs Actual {fmt(p2011)} | Error {abs(pred2011-p2011)/p2011*100:.2f}%")
-    st.warning("Note: We have only 2 real Census points (2001 & 2011). So ML Regression is limited. Exponential is our main model. Logistic is illustrative.")
-    model = LinearRegression().fit(np.array([2001, 2011]).reshape(-1, 1), np.array([p2001, p2011]))
-    fy = [2021, 2026, 2031, 2041, 2051]
-    carrying = predict(2026) * 1.4
-    tab2_df = pd.DataFrame({
-        "Year": fy,
-        "Exponential": [fmt(predict(y)) for y in fy],
-        "Logistic (Illustrative)": [fmt(carrying / (1 + 0.4 * np.exp(-0.02 * (y - 2026)))) for y in fy],
-        "ML Regression (2-point)": [fmt(x) for x in model.predict(np.array(fy).reshape(-1, 1))]
-    }).reset_index(drop=True)
-    st.dataframe(tab2_df, use_container_width=True, hide_index=True)
-    chart2_df = pd.DataFrame({
-        "Year": fy,
-        "Exponential": [round(predict(y)/1000000, 2) for y in fy],
-        "ML Regression": [round(x/1000000, 2) for x in model.predict(np.array(fy).reshape(-1, 1))]
-    })
-    st.plotly_chart(px.line(chart2_df, x="Year", y=["Exponential", "ML Regression"], title="Population in Million"), use_container_width=True)
-    st.write("**Exponential:** Same growth forever. **Logistic:** Growth slows due to limited resources. **ML Regression:** Learns trend from past data (limited to 2 points).")
 
-with tab3:
-    search = st.text_input("Search District", key="search3")
-    tab3_df = all_df.sort_values("Growth %", ascending=False).reset_index(drop=True)
-    if search:
-        tab3_df = tab3_df[tab3_df["District"].str.contains(search, case=False, na=False)].reset_index(drop=True)
-    st.dataframe(tab3_df, use_container_width=True, hide_index=True)
-    dist_only = all_df[~all_df["District"].isin(["Karnataka", "India"])].copy()
-    top10 = dist_only.sort_values("Growth %", ascending=False).head(10)
-    st.plotly_chart(px.bar(top10, x="District", y="Growth %", title="Top 10 Fastest Growing Districts"), use_container_width=True)
-    st.plotly_chart(px.scatter(dist_only, x="Literacy %", y="Growth %", text="District", title="Literacy vs Growth"), use_container_width=True)
-    corr = dist_only["Literacy %"].corr(dist_only["Growth %"])
-    st.info(f"Correlation between Literacy and Growth = {corr:.2f}. Negative correlation means educated districts grow slower.")
+def comparison():
+    table = summary_table()
+    query = st.text_input("Search district")
+    view = table[table["District"].str.contains(query, case=False, regex=False)]
+    show(view.sort_values("Growth %", ascending=False))
+    districts = table[~table["District"].isin(AGGREGATES)]
+    plot(px.bar(districts.nlargest(10, "Growth %"), x="District", y="Growth %",
+                title="10 fastest growing districts (2001–2011)"))
+    plot(px.scatter(districts, x="Literacy %", y="Growth %", hover_name="District",
+                    title="Literacy and growth"))
+    corr = districts["Literacy %"].corr(districts["Growth %"])
+    st.info(f"Correlation: {corr:.2f}. Correlation alone does not show that one causes the other.")
 
-with tab4:
-    st.header("Statistics Lab")
-    st.caption("All tests use the synthetic sample for this district.")
-    st.subheader("1. Monte Carlo Simulation")
-    n = st.slider("Sample Size", 100, 2000, 500, key="n5")
-    if st.button("Run 1000 Simulations", key="btn5"):
-        means = [pop.sample(n, random_state=1000+i)["Age"].mean() for i in range(1000)]
-        st.plotly_chart(px.histogram(x=means, title="Average Age of 1000 Samples"), use_container_width=True)
-        st.success(f"True Average: {pop['Age'].mean():.2f} | Simulation Average: {np.mean(means):.2f}")
-    st.subheader("2. Sampling Error")
-    for size in [10, 100, 500, 1000, 5000]:
-        err = abs(pop.sample(size, random_state=42)["Age"].mean() - pop["Age"].mean()) / pop["Age"].mean() * 100
-        st.write(f"Sample Size {size}: Error = **{err:.2f}%**")
-    st.subheader("3. Probability and Confidence Interval")
+
+def statistics(place):
+    st.caption("All results here use a synthetic (made-up) sample, not real census records.")
+    pop = synthetic_sample(place)
+    ages = pop["Age"].to_numpy()
+
+    st.subheader("Sampling simulation")
+    n = st.slider("Sample size", 100, 2000, 500)
+    rng = np.random.default_rng(42)
+    means = [rng.choice(ages, n, replace=False).mean() for _ in range(1000)]
+    plot(px.histogram(x=means, labels={"x": "Mean age"}, title="Mean age across 1,000 samples"))
+    st.write(f"Full mean: {ages.mean():.2f}. Average of sample means: {np.mean(means):.2f}.")
+
+    st.subheader("Probability and confidence interval")
     s = pop.sample(1000, random_state=42)
-    s7 = s[s["Age"] >= 7]
-    st.write(f"P(Female) = {(s['Gender']=='Female').mean():.2f} | P(Literate | Age 7+) = {s7['Literate'].mean():.2f} | P(Age above 60) = {(s['Age']>60).mean():.2f}")
-    st.caption("P(Literate) is calculated on Age 7+ only, same as Census definition.")
-    margin = 1.96 * s["Age"].std() / np.sqrt(1000)
-    st.success(f"95% Confidence Interval: {s['Age'].mean()-margin:.1f} to {s['Age'].mean()+margin:.1f} years")
-    st.subheader("4. Chi-Square Test: Does Literacy Depend on Gender?")
-    table = pd.crosstab(pop["Gender"], pop["Literate"])
-    chi2, pval, _, _ = stats.chi2_contingency(table)
+    cols = st.columns(3)
+    cols[0].metric("P(female)", f"{(s['Gender'] == 'Female').mean():.2f}")
+    cols[1].metric("P(literate, age 7+)", f"{(s.loc[s['Age'] >= 7, 'Literate'] == 'Yes').mean():.2f}")
+    cols[2].metric("P(age over 60)", f"{(s['Age'] > 60).mean():.2f}")
+    low, high = stats.t.interval(0.95, len(s) - 1, loc=s["Age"].mean(), scale=stats.sem(s["Age"]))
+    st.write(f"95% confidence interval for mean age: {low:.1f} to {high:.1f} years.")
+
+    st.subheader("Chi-square: literacy and gender (age 7+)")
+    adults = pop[pop["Age"] >= 7]
+    table = pd.crosstab(adults["Gender"], adults["Literate"])
+    chi2, p, _, _ = stats.chi2_contingency(table)
     st.dataframe(table)
-    st.write(f"Chi-Square Value = {chi2:.2f}, p-value = {pval:.4f}")
-    st.info("In our synthetic data, Male literacy is kept +5% and Female -5% vs district average to show a realistic gender gap.")
+    st.write(f"Chi-square = {chi2:.2f}, p-value = {p:.3g}")
+    st.info("The gender gap was built into the synthetic data, so this demonstrates "
+            "the test and is not a finding.")
 
-with tab5:
-    st.header("District vs District Comparison")
-    st.caption("Note: This uses Historical CAGR (2001-2011) for fair comparison, not the sidebar slider.")
-    col1, col2 = st.columns(2)
-    d1 = col1.selectbox("District 1", list(data.keys()), index=0, key="d1")
-    d2 = col2.selectbox("District 2", list(data.keys()), index=1, key="d2")
-    comp_df = all_df[all_df["District"].isin([d1, d2])].reset_index(drop=True)
-    st.dataframe(comp_df, use_container_width=True, hide_index=True)
-    years2 = list(range(2001, 2052))
-    def series_fn(name):
-        v = data[name]
-        g = ((v[1]/v[0]) ** (1/10) - 1)
-        return [round(int(v[0] * (1+g) ** (y-2001)) / 1000000, 2) for y in years2]
-    comp_chart = pd.DataFrame({"Year": years2, d1: series_fn(d1), d2: series_fn(d2)})
-    st.plotly_chart(px.line(comp_chart, x="Year", y=[d1, d2], title=d1 + " vs " + d2 + " till 2051 in Million"), use_container_width=True)
-    a = all_df[all_df["District"] == d1].iloc[0]
-    b = all_df[all_df["District"] == d2].iloc[0]
-    st.success(f"Faster Growing: {d1 if a['Growth %']>b['Growth %'] else d2} | Higher Literacy: {d1 if a['Literacy %']>b['Literacy %'] else d2} | Better Sex Ratio: {d1 if a['Sex Ratio']>b['Sex Ratio'] else d2}")
 
-with tab6:
-    st.header("AI Advanced Lab")
-    st.subheader("1. K-Means AI Clustering of Districts")
-    cdf2 = all_df[~all_df["District"].isin(["Karnataka", "India"])].copy()
-    X = cdf2[["Growth %", "Literacy %", "Sex Ratio"]]
-    X_scaled = StandardScaler().fit_transform(X)
-    cdf2["Cluster"] = KMeans(n_clusters=3, random_state=42, n_init=10).fit_predict(X_scaled)
-    names = cdf2.groupby("Cluster")["Growth %"].mean().sort_values(ascending=False).index.tolist()
-    label_map = {names[0]: "Fast Growing", names[1]: "Medium Growing", names[2]: "Slow Growing"}
-    cdf2["Category"] = cdf2["Cluster"].map(label_map)
-    st.plotly_chart(px.scatter(cdf2, x="Literacy %", y="Growth %", color="Category", text="District", title="AI Groups Districts Automatically"), use_container_width=True)
-    kmeans_df = cdf2[["District", "2011 Population", "2026 Current", "Growth %", "Literacy %", "Category"]].sort_values("Growth %", ascending=False).reset_index(drop=True)
-    st.dataframe(kmeans_df, use_container_width=True, hide_index=True)
-    st.write("K-Means is Unsupervised ML. Features are StandardScaled before clustering.")
-    st.subheader("2. Smart City Planner for " + place)
-    if place in ["India", "Karnataka"]:
-        st.info("Smart City Planner is for districts only. Please select a district like Bidar or Mysuru.")
+def head_to_head():
+    names = list(DATA)
+    left, right = st.columns(2)
+    a = left.selectbox("First place", names, index=0)
+    b = right.selectbox("Second place", names, index=1)
+    if a == b:
+        st.info("Choose two different places.")
+        return
+    table = summary_table().set_index("District").loc[[a, b]]
+    show(table.reset_index())
+    df = pd.DataFrame({"Year": YEARS, a: forecast(a, YEARS, default_rate(a)),
+                       b: forecast(b, YEARS, default_rate(b))})
+    plot(px.line(df, x="Year", y=[a, b], labels={"value": "Population"}))
+    for column, label in [("Growth %", "Faster growing"), ("Literacy %", "Higher literacy"),
+                          ("Sex ratio", "Higher sex ratio")]:
+        x, y = table[column]
+        st.write(f"**{label}:** {'Tie' if x == y else table[column].idxmax()}")
+
+
+def advanced(place, rate, migration):
+    table = summary_table()
+    districts = table[~table["District"].isin(AGGREGATES)].copy()
+
+    st.subheader("District clusters (K-Means)")
+    features = StandardScaler().fit_transform(districts[["Growth %", "Literacy %", "Sex ratio"]])
+    labels = KMeans(n_clusters=3, random_state=42, n_init=10).fit_predict(features)
+    districts["Cluster"] = [f"Group {i + 1}" for i in labels]
+    plot(px.scatter(districts, x="Literacy %", y="Growth %", color="Cluster", hover_name="District"))
+    st.caption("Average values of each group")
+    show(districts.groupby("Cluster")[["Growth %", "Literacy %", "Sex ratio"]].mean().round(2).reset_index())
+
+    st.subheader(f"Planner for {place}")
+    p2031 = float(forecast(place, 2031, rate, migration))
+    if place in AGGREGATES:
+        st.info("Select a district to use the planner.")
     else:
-        schools = st.number_input("Current Schools", 100, 10000, 500, key="sch")
-        hospitals = st.number_input("Current Hospital Beds", 100, 50000, 2000, key="hosp")
-        need_schools = predict(2031) // 5000
-        need_beds = predict(2031) // 1000
-        cc1, cc2 = st.columns(2)
-        cc1.metric("Schools Needed in 2031", f"{need_schools:,}", f"Shortage {max(0, need_schools-schools):,}")
-        cc2.metric("Hospital Beds Needed in 2031", f"{need_beds:,}", f"Shortage {max(0, need_beds-hospitals):,}")
-    st.subheader("3. What-If Simulator")
-    birth = st.slider("Birth Rate %", 0.5, 3.0, 1.8, 0.1, key="birth")
-    death = st.slider("Death Rate %", 0.1, 1.5, 0.7, 0.1, key="death")
-    mig2 = st.slider("Extra Migration per Year", -10000, 50000, 0, 1000, key="mig2")
-    net = (birth - death) / 100
-    base2026 = predict(2026)
-    result = int(base2026 * (1 + net) ** 5 + mig2 * 5)
-    st.success(f"If birth rate is {birth}% and death rate is {death}%, {place} population in 2031 will be {fmt(result)}")
-    st.subheader("4. Outlier Detection using Z-Score")
-    cdf2["Z-Score"] = (cdf2["Growth %"] - cdf2["Growth %"].mean()) / cdf2["Growth %"].std()
-    out_df = cdf2[abs(cdf2["Z-Score"]) > 2][["District", "2011 Population", "Growth %", "Z-Score"]].reset_index(drop=True)
-    if len(out_df) == 0:
-        st.write("No district has Z-Score above 2.")
-    else:
-        st.dataframe(out_df, use_container_width=True, hide_index=True)
-    st.write("Z-Score above 2 means abnormal district. Bengaluru Urban is an outlier because of job migration.")
+        left, right = st.columns(2)
+        schools = left.number_input("Current schools", 0, 100_000, 500)
+        beds = right.number_input("Current hospital beds", 0, 100_000, 2000)
+        per_school = left.number_input("People per school (assumption)", 500, 50_000, 5000)
+        per_bed = right.number_input("People per bed (assumption)", 100, 10_000, 1000)
+        for col, label, need, have in [(left, "Schools", p2031 / per_school, schools),
+                                       (right, "Beds", p2031 / per_bed, beds)]:
+            need = int(np.ceil(need))
+            col.metric(f"{label} needed in 2031", f"{need:,}")
+            col.write(f"Shortage: {max(0, need - have):,}")
 
-st.sidebar.info("Population Census AI Predictor | Real Data + Machine Learning + Statistics")
+    st.subheader("What-if: births, deaths, migration")
+    birth = st.slider("Birth rate %", 0.5, 3.0, 1.8, 0.1)
+    death = st.slider("Death rate %", 0.1, 1.5, 0.7, 0.1)
+    moved = st.slider("Net migration per year", -20_000, 100_000, 0, 1000)
+    result = float(forecast(place, 2026, rate, migration))
+    for _ in range(5):
+        result = result * (1 + (birth - death) / 100) + moved
+    st.success(f"{place} in 2031: {fmt(result)}")
+
+    st.subheader("Unusual districts (Z-score of growth)")
+    g = districts["Growth %"]
+    districts["Z-score"] = ((g - g.mean()) / g.std()).round(2)
+    outliers = districts[districts["Z-score"].abs() > 2]
+    if outliers.empty:
+        st.write("No district is more than 2 standard deviations from the mean.")
+    else:
+        show(outliers[["District", "Growth %", "Z-score"]])
+
+
+def main():
+    st.title("Population Census Predictor")
+    st.caption("Census 2001 and 2011 data with forecasting, statistics and clustering")
+
+    place = st.sidebar.selectbox("District or region", list(DATA))
+    # key includes the place, so each place starts at its own default rate
+    rate = st.sidebar.slider("Growth rate %", -0.5, 5.0, round(default_rate(place) * 100, 2),
+                             0.01, key=f"rate_{place}") / 100
+    migration = st.sidebar.slider("Extra net migration per year", -20_000, 100_000, 0, 1000)
+    st.sidebar.success(f"2001–2011 growth: {cagr(place):.2%} a year")
+
+    tabs = st.tabs(["Dashboard", "Forecast to 2051", "All districts",
+                    "Statistics lab", "Head to head", "Advanced lab"])
+    with tabs[0]:
+        dashboard(place, rate, migration)
+    with tabs[1]:
+        models(place, rate, migration)
+    with tabs[2]:
+        comparison()
+    with tabs[3]:
+        statistics(place)
+    with tabs[4]:
+        head_to_head()
+    with tabs[5]:
+        advanced(place, rate, migration)
+
+
+main()
+
