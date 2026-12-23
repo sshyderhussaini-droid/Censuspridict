@@ -51,7 +51,6 @@ place = st.sidebar.selectbox("Select District", list(data.keys()))
 p2001, p2011, sex_ratio, literacy = data[place]
 cagr = ((p2011 / p2001) ** (1/10) - 1) * 100
 real_cagr = cagr / 100
-# FIX 2: India ka default UN rate 0.89%, baaki ka CAGR - ab slider sab pe kaam karega
 default_rate = 0.89 if place == "India" else float(round(cagr, 2))
 r = st.sidebar.slider("Growth Rate %", 0.1, 3.5, default_rate) / 100
 migration = st.sidebar.slider("Migration per Year (people)", -20000, 100000, 0, 5000)
@@ -69,7 +68,6 @@ def fmt(n):
         return f"{n/100000:.2f} Lakh"
     return f"{n:,}"
 
-# FIX 1: Migration term har jagah same - migration * (year-2011)
 def mig_term(year):
     return migration * max(0, year - 2011)
 
@@ -165,8 +163,8 @@ with tab2:
         "Exponential": [fmt(predict(y)) for y in fy],
         "Logistic (Illustrative)": [fmt(carrying / (1 + 0.4 * np.exp(-0.02 * (y - 2026)))) for y in fy],
         "ML Regression (2-point)": [fmt(x) for x in model.predict(np.array(fy).reshape(-1, 1))]
-    })
-    st.dataframe(tab2_df, use_container_width=True)
+    }).reset_index(drop=True)
+    st.dataframe(tab2_df, use_container_width=True, hide_index=True)
     chart2_df = pd.DataFrame({
         "Year": fy,
         "Exponential": [round(predict(y)/1000000, 2) for y in fy],
@@ -177,10 +175,11 @@ with tab2:
 
 with tab3:
     search = st.text_input("Search District", key="search3")
-    tab3_df = all_df.sort_values("Growth %", ascending=False)
+    # FIX: Sequence fix - reset_index + hide_index
+    tab3_df = all_df.sort_values("Growth %", ascending=False).reset_index(drop=True)
     if search:
-        tab3_df = tab3_df[tab3_df["District"].str.contains(search, case=False, na=False)]
-    st.dataframe(tab3_df, use_container_width=True)
+        tab3_df = tab3_df[tab3_df["District"].str.contains(search, case=False, na=False)].reset_index(drop=True)
+    st.dataframe(tab3_df, use_container_width=True, hide_index=True)
     dist_only = all_df[~all_df["District"].isin(["Karnataka", "India"])].copy()
     top10 = dist_only.sort_values("Growth %", ascending=False).head(10)
     st.plotly_chart(px.bar(top10, x="District", y="Growth %", title="Top 10 Fastest Growing Districts"), use_container_width=True)
@@ -220,7 +219,6 @@ with tab5:
         st.write(f"Sample Size {size}: Error = **{err:.2f}%**")
     st.subheader("3. Probability and Confidence Interval")
     s = pop.sample(1000, random_state=42)
-    # FIX 3: Literacy sirf 7+ pe - taaki sidebar wale 71% se match kare
     s7 = s[s["Age"] >= 7]
     st.write(f"P(Female) = {(s['Gender']=='Female').mean():.2f} | P(Literate | Age 7+) = {s7['Literate'].mean():.2f} | P(Age above 60) = {(s['Age']>60).mean():.2f}")
     st.caption("P(Literate) is calculated on Age 7+ only, same as Census definition. Children below 7 are excluded.")
@@ -229,7 +227,7 @@ with tab5:
     st.subheader("4. Chi-Square Test: Does Literacy Depend on Gender?")
     table = pd.crosstab(pop["Gender"], pop["Literate"])
     chi2, pval, _, _ = stats.chi2_contingency(table)
-    st.dataframe(table)
+    st.dataframe(table, hide_index=False)
     st.write(f"Chi-Square Value = {chi2:.2f}, p-value = {pval:.4f}")
     st.info("In our synthetic data, Male literacy is kept +5% and Female -5% vs district average to show a realistic gender gap.")
 
@@ -239,8 +237,8 @@ with tab6:
     col1, col2 = st.columns(2)
     d1 = col1.selectbox("District 1", list(data.keys()), index=0, key="d1")
     d2 = col2.selectbox("District 2", list(data.keys()), index=1, key="d2")
-    comp_df = all_df[all_df["District"].isin([d1, d2])]
-    st.dataframe(comp_df, use_container_width=True)
+    comp_df = all_df[all_df["District"].isin([d1, d2])].reset_index(drop=True)
+    st.dataframe(comp_df, use_container_width=True, hide_index=True)
     years2 = list(range(2001, 2052))
     def series_fn(name):
         v = data[name]
@@ -263,7 +261,9 @@ with tab7:
     label_map = {names[0]: "Fast Growing", names[1]: "Medium Growing", names[2]: "Slow Growing"}
     cdf2["Category"] = cdf2["Cluster"].map(label_map)
     st.plotly_chart(px.scatter(cdf2, x="Literacy %", y="Growth %", color="Category", text="District", title="AI Groups Districts Automatically"), use_container_width=True)
-    st.dataframe(cdf2[["District", "2011 Population", "2026 Current", "Growth %", "Literacy %", "Category"]].sort_values("Growth %", ascending=False), use_container_width=True)
+    # FIX: Sequence fix yaha bhi
+    kmeans_df = cdf2[["District", "2011 Population", "2026 Current", "Growth %", "Literacy %", "Category"]].sort_values("Growth %", ascending=False).reset_index(drop=True)
+    st.dataframe(kmeans_df, use_container_width=True, hide_index=True)
     st.write("K-Means is Unsupervised ML. Features are StandardScaled before clustering.")
     st.subheader("2. Smart City Planner for " + place)
     if place in ["India", "Karnataka"]:
@@ -286,11 +286,11 @@ with tab7:
     st.success(f"If birth rate is {birth}% and death rate is {death}%, {place} population in 2031 will be {fmt(result)}")
     st.subheader("4. Outlier Detection using Z-Score")
     cdf2["Z-Score"] = (cdf2["Growth %"] - cdf2["Growth %"].mean()) / cdf2["Growth %"].std()
-    out_df = cdf2[abs(cdf2["Z-Score"]) > 2][["District", "2011 Population", "Growth %", "Z-Score"]]
+    out_df = cdf2[abs(cdf2["Z-Score"]) > 2][["District", "2011 Population", "Growth %", "Z-Score"]].reset_index(drop=True)
     if len(out_df) == 0:
         st.write("No district has Z-Score above 2.")
     else:
-        st.dataframe(out_df, use_container_width=True)
+        st.dataframe(out_df, use_container_width=True, hide_index=True)
     st.write("Z-Score above 2 means abnormal district. Bengaluru Urban is an outlier because of job migration.")
 
 st.sidebar.info("Population Census AI Predictor | Real Data + Machine Learning + Statistics")
