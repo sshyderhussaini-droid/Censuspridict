@@ -2,6 +2,7 @@
 import numpy as np
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 from scipy import stats
 from sklearn.cluster import KMeans
@@ -280,6 +281,68 @@ def advanced(place, rate, migration):
         show(outliers[["District", "Growth %", "Z-score"]])
 
 
+AGES = [f"{a}-{a+4}" for a in range(0, 80, 5)] + ["80+"]
+
+
+@st.cache_data
+def cohorts(name, tfr):
+    """Illustrative cohort model: {year: (male, female)} in 5-year age groups."""
+    p2011, sex = DATA[name][1:3]
+    surv_m = np.array([.985, .995, .994, .991, .988, .985, .981, .975, .965,
+                       .950, .925, .888, .835, .755, .650, .520, .300])
+    surv_f = np.minimum(surv_m * 1.012, .997)
+    # Assumed 2011 shape: older groups are smaller through growth and mortality
+    shape = np.exp(-max(cagr(name), .005) * np.arange(2.5, 85, 5))
+    shape *= np.cumprod(np.r_[1, surv_m[:-1]])
+    shape[-1] *= .7
+    shape /= shape.sum()
+    female = sex / (1000 + sex)
+    m, f = p2011 * (1 - female) * shape, p2011 * female * shape
+    out = {2011: (m, f)}
+    for year in range(2016, 2052, 5):
+        births = f[3:10].sum() * tfr / 7  # women aged 15-49, over 5 years
+        new_m, new_f = np.zeros(17), np.zeros(17)
+        new_m[1:], new_f[1:] = m[:-1] * surv_m[:-1], f[:-1] * surv_f[:-1]
+        new_m[-1] += m[-1] * surv_m[-1]
+        new_f[-1] += f[-1] * surv_f[-1]
+        new_m[0], new_f[0] = births * .515 * .97, births * .485 * .97
+        m, f = new_m, new_f
+        out[year] = (m, f)
+    return out
+
+
+def pyramid(place, rate, migration):
+    left, right = st.columns(2)
+    year = left.select_slider("Year", list(range(2011, 2052, 5)), 2026)
+    tfr = right.slider("Children per woman", 1.0, 3.5, 1.7, 0.1)
+    m, f = cohorts(place, tfr)[year]
+    scale = float(forecast(place, year, rate, migration)) / (m.sum() + f.sum())
+    m, f = m * scale, f * scale  # match the headline forecast
+    total = m.sum() + f.sum()
+    fig = go.Figure()
+    for label, values, sign, color in [("Male", m, -1, "#2a6f97"), ("Female", f, 1, "#c8553d")]:
+        fig.add_bar(y=AGES, x=sign * values / total * 100, name=label, orientation="h",
+                    marker_color=color, customdata=[fmt(v) for v in values],
+                    hovertemplate="%{y}: %{customdata}")
+    limit = max(m.max(), f.max()) / total * 110
+    ticks = np.linspace(-limit, limit, 5)
+    fig.update_layout(barmode="relative", height=600, title=f"{place}, {year}",
+                      yaxis_title="Age", xaxis=dict(title="% of population", tickvals=ticks,
+                      ticktext=[f"{abs(t):.1f}" for t in ticks]))
+    plot(fig)
+    both = m + f
+    young, working, old = both[:3].sum(), both[3:12].sum(), both[12:].sum()
+    cols = st.columns(4)
+    cols[0].metric("Age 0-14", f"{young / total:.1%}")
+    cols[1].metric("Age 15-59", f"{working / total:.1%}")
+    cols[2].metric("Age 60+", f"{old / total:.1%}")
+    cols[3].metric("Dependents per 100 working", f"{(young + old) / working * 100:.0f}")
+    st.info("Age structure is modelled from assumed survival and fertility rates. "
+            "It is not census age data.")
+    df = pd.DataFrame({"Age": AGES, "Male": m.round(), "Female": f.round()})
+    st.download_button("Download pyramid (CSV)", df.to_csv(index=False), f"{place}_{year}_pyramid.csv")
+
+
 def main():
     st.title("Population Census Predictor")
     st.caption("Census 2001 and 2011 data with forecasting, statistics and clustering")
@@ -292,7 +355,7 @@ def main():
     st.sidebar.success(f"2001–2011 growth: {cagr(place):.2%} a year")
 
     tabs = st.tabs(["Dashboard", "Forecast to 2051", "All districts",
-                    "Statistics lab", "Head to head", "Advanced lab"])
+                    "Statistics lab", "Head to head", "Advanced lab", "Age pyramid"])
     with tabs[0]:
         dashboard(place, rate, migration)
     with tabs[1]:
@@ -305,7 +368,8 @@ def main():
         head_to_head()
     with tabs[5]:
         advanced(place, rate, migration)
+    with tabs[6]:
+        pyramid(place, rate, migration)
 
 
 main()
-
