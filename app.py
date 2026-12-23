@@ -86,6 +86,7 @@ def predict_with_rate(year, rate_val):
         return int(current_pop[place] * (1 + rate_val) ** (year - 2026) + mig_term(year))
     return int(p2001 * (1 + rate_val) ** (year - 2001) + mig_term(year))
 
+# Statistics Lab ke liye sample data - Age Pyramid hat gaya, par ye Stats ke liye chahiye
 def make_pop(district_name, sex_val, lit_val, growth_val):
     seed = 0
     for ch in district_name:
@@ -93,8 +94,6 @@ def make_pop(district_name, sex_val, lit_val, growth_val):
     rng = np.random.default_rng(seed)
     p_female = sex_val / (1000 + sex_val)
     p_urban = float(np.clip(0.35 + (lit_val - 75) / 200, 0.15, 0.75))
-    # AGE PYRAMID FIX: Growth se Age shape badlega
-    # Bengaluru growth 3.9 -> peak 12 (young zyada), Kodagu growth 0.1 -> peak 28 (old zyada)
     peak_age = float(np.clip(28 - growth_val * 4, 12, 28))
     ages = np.clip(rng.triangular(1, peak_age, 85, 20000).astype(int), 1, 84)
     genders = rng.choice(["Male", "Female"], 20000, p=[1-p_female, p_female])
@@ -127,8 +126,9 @@ for name, v in data.items():
                  "Literacy %": v[3], "Sex Ratio": v[2]})
 all_df = pd.DataFrame(rows)
 
-tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
-    "Dashboard", "AI Forecast 2051", "District Comparison", "Age Pyramid",
+# 6 TABS - Age Pyramid hat gaya
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+    "Dashboard", "AI Forecast 2051", "District Comparison",
     "Statistics Lab", "District vs District", "AI Advanced Lab"])
 
 with tab1:
@@ -190,23 +190,6 @@ with tab3:
     st.info(f"Correlation between Literacy and Growth = {corr:.2f}. Negative correlation means educated districts grow slower.")
 
 with tab4:
-    st.caption("Note: Age Pyramid is Synthetic Sample Data (20,000 people). Pyramid shape depends on district Growth Rate - Fast growing districts have more young people.")
-    pop2 = pop.copy()
-    bins = [0, 10, 20, 30, 40, 50, 60, 70, 85]
-    labels = ["0-10", "10-20", "20-30", "30-40", "40-50", "50-60", "60-70", "70+"]
-    pop2["AgeGroup"] = pd.cut(pop2["Age"], bins=bins, labels=labels)
-    pyr = pop2.groupby(["AgeGroup", "Gender"], observed=True).size().unstack(fill_value=0).reindex(labels, fill_value=0)
-    fig = go.Figure()
-    fig.add_trace(go.Bar(y=list(pyr.index), x=[-x for x in pyr["Male"]], name="Male", orientation="h"))
-    fig.add_trace(go.Bar(y=list(pyr.index), x=list(pyr["Female"]), name="Female", orientation="h"))
-    fig.update_layout(title=place + " Age Pyramid (Synthetic Sample)", barmode="relative", xaxis_title="Population", yaxis_title="Age Group")
-    st.plotly_chart(fig, use_container_width=True)
-    dep = len(pop[(pop["Age"] < 15) | (pop["Age"] > 60)])
-    work = len(pop[(pop["Age"] >= 15) & (pop["Age"] <= 60)])
-    st.metric("Dependency Ratio", f"{dep/work*100:.1f}")
-    st.write(f"{dep/work*100:.1f} dependents for every 100 working people.")
-
-with tab5:
     st.header("Statistics Lab")
     st.caption("All tests use the synthetic sample for this district.")
     st.subheader("1. Monte Carlo Simulation")
@@ -233,7 +216,7 @@ with tab5:
     st.write(f"Chi-Square Value = {chi2:.2f}, p-value = {pval:.4f}")
     st.info("In our synthetic data, Male literacy is kept +5% and Female -5% vs district average to show a realistic gender gap.")
 
-with tab6:
+with tab5:
     st.header("District vs District Comparison")
     st.caption("Note: This uses Historical CAGR (2001-2011) for fair comparison, not the sidebar slider.")
     col1, col2 = st.columns(2)
@@ -252,7 +235,7 @@ with tab6:
     b = all_df[all_df["District"] == d2].iloc[0]
     st.success(f"Faster Growing: {d1 if a['Growth %']>b['Growth %'] else d2} | Higher Literacy: {d1 if a['Literacy %']>b['Literacy %'] else d2} | Better Sex Ratio: {d1 if a['Sex Ratio']>b['Sex Ratio'] else d2}")
 
-with tab7:
+with tab6:
     st.header("AI Advanced Lab")
     st.subheader("1. K-Means AI Clustering of Districts")
     cdf2 = all_df[~all_df["District"].isin(["Karnataka", "India"])].copy()
