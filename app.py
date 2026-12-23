@@ -86,14 +86,17 @@ def predict_with_rate(year, rate_val):
         return int(current_pop[place] * (1 + rate_val) ** (year - 2026) + mig_term(year))
     return int(p2001 * (1 + rate_val) ** (year - 2001) + mig_term(year))
 
-def make_pop(district_name, sex_val, lit_val):
+def make_pop(district_name, sex_val, lit_val, growth_val):
     seed = 0
     for ch in district_name:
         seed = (seed * 31 + ord(ch)) % 100000
     rng = np.random.default_rng(seed)
     p_female = sex_val / (1000 + sex_val)
     p_urban = float(np.clip(0.35 + (lit_val - 75) / 200, 0.15, 0.75))
-    ages = np.clip(rng.triangular(1, 15, 85, 20000).astype(int), 1, 84)
+    # AGE PYRAMID FIX: Growth se Age shape badlega
+    # Bengaluru growth 3.9 -> peak 12 (young zyada), Kodagu growth 0.1 -> peak 28 (old zyada)
+    peak_age = float(np.clip(28 - growth_val * 4, 12, 28))
+    ages = np.clip(rng.triangular(1, peak_age, 85, 20000).astype(int), 1, 84)
     genders = rng.choice(["Male", "Female"], 20000, p=[1-p_female, p_female])
     areas = rng.choice(["Urban", "Rural"], 20000, p=[p_urban, 1-p_urban])
     lit_probs = []
@@ -107,7 +110,7 @@ def make_pop(district_name, sex_val, lit_val):
     literate = (rng.random(20000) < np.array(lit_probs)).astype(int)
     return pd.DataFrame({"Age": ages, "Gender": genders, "Area": areas, "Literate": literate})
 
-pop = make_pop(place, sex_ratio, literacy)
+pop = make_pop(place, sex_ratio, literacy, cagr)
 
 rows = []
 for name, v in data.items():
@@ -175,7 +178,6 @@ with tab2:
 
 with tab3:
     search = st.text_input("Search District", key="search3")
-    # FIX: Sequence fix - reset_index + hide_index
     tab3_df = all_df.sort_values("Growth %", ascending=False).reset_index(drop=True)
     if search:
         tab3_df = tab3_df[tab3_df["District"].str.contains(search, case=False, na=False)].reset_index(drop=True)
@@ -188,7 +190,7 @@ with tab3:
     st.info(f"Correlation between Literacy and Growth = {corr:.2f}. Negative correlation means educated districts grow slower.")
 
 with tab4:
-    st.caption("Note: Age Pyramid is Synthetic Sample Data (20,000 people) generated from this district's Sex Ratio & Literacy. Children below 7 are counted as non-literate.")
+    st.caption("Note: Age Pyramid is Synthetic Sample Data (20,000 people). Pyramid shape depends on district Growth Rate - Fast growing districts have more young people.")
     pop2 = pop.copy()
     bins = [0, 10, 20, 30, 40, 50, 60, 70, 85]
     labels = ["0-10", "10-20", "20-30", "30-40", "40-50", "50-60", "60-70", "70+"]
@@ -221,13 +223,13 @@ with tab5:
     s = pop.sample(1000, random_state=42)
     s7 = s[s["Age"] >= 7]
     st.write(f"P(Female) = {(s['Gender']=='Female').mean():.2f} | P(Literate | Age 7+) = {s7['Literate'].mean():.2f} | P(Age above 60) = {(s['Age']>60).mean():.2f}")
-    st.caption("P(Literate) is calculated on Age 7+ only, same as Census definition. Children below 7 are excluded.")
+    st.caption("P(Literate) is calculated on Age 7+ only, same as Census definition.")
     margin = 1.96 * s["Age"].std() / np.sqrt(1000)
     st.success(f"95% Confidence Interval: {s['Age'].mean()-margin:.1f} to {s['Age'].mean()+margin:.1f} years")
     st.subheader("4. Chi-Square Test: Does Literacy Depend on Gender?")
     table = pd.crosstab(pop["Gender"], pop["Literate"])
     chi2, pval, _, _ = stats.chi2_contingency(table)
-    st.dataframe(table, hide_index=False)
+    st.dataframe(table)
     st.write(f"Chi-Square Value = {chi2:.2f}, p-value = {pval:.4f}")
     st.info("In our synthetic data, Male literacy is kept +5% and Female -5% vs district average to show a realistic gender gap.")
 
@@ -261,7 +263,6 @@ with tab7:
     label_map = {names[0]: "Fast Growing", names[1]: "Medium Growing", names[2]: "Slow Growing"}
     cdf2["Category"] = cdf2["Cluster"].map(label_map)
     st.plotly_chart(px.scatter(cdf2, x="Literacy %", y="Growth %", color="Category", text="District", title="AI Groups Districts Automatically"), use_container_width=True)
-    # FIX: Sequence fix yaha bhi
     kmeans_df = cdf2[["District", "2011 Population", "2026 Current", "Growth %", "Literacy %", "Category"]].sort_values("Growth %", ascending=False).reset_index(drop=True)
     st.dataframe(kmeans_df, use_container_width=True, hide_index=True)
     st.write("K-Means is Unsupervised ML. Features are StandardScaled before clustering.")
